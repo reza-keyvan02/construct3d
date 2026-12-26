@@ -1,0 +1,33 @@
+# Python virtual environment & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# PyInstaller build artifacts (publish dist/Construct3D_Studio.exe via GitHub Releases)
+build/
+dist/
+
+# External downloaded binaries (auto-fetched by setup.bat)
+tools/
+
+# Local personal branding config & uploaded logos (copy from config.example.json)
+config.json
+assets/*
+!assets/.gitkeep
+
+# Local CAD samples, generated HTML outputs & reference files
+samples/
+output/*
+!output/.gitkeep
+100.html
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

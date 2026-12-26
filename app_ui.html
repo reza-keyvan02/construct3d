@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construct3D Studio — تبدیل مدل سه‌بعدی سازه</title>
+<style>
+:root{
+  --bg:#090e1a;
+  --bg-accent:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(245,158,11,.14),transparent 65%),radial-gradient(ellipse 60% 45% at 95% 95%,rgba(14,165,233,.10),transparent 60%);
+  --card:rgba(15,23,42,.78);
+  --card-solid:#111827;
+  --surface:rgba(30,41,59,.55);
+  --border:rgba(148,163,184,.16);
+  --border-hi:rgba(251,191,36,.45);
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --accent:#f59e0b;
+  --accent-hi:#fbbf24;
+  --cyan:#0ea5e9;
+  --green:#10b981;
+  --red:#ef4444;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);background-image:var(--bg-accent);color:var(--text);font-family:'Vazirmatn','IRANSans','Segoe UI',Tahoma,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+
+.shell{max-width:1240px;margin:0 auto;padding:22px 20px 44px}
+
+/* Top Header */
+.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:22px;padding:14px 20px;border-radius:var(--radius);background:var(--card);border:1px solid var(--border);backdrop-filter:blur(16px)}
+.brandTitle{display:flex;align-items:center;gap:12px}
+.appIcon{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#0f172a;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(245,158,11,.32);flex-shrink:0}
+.appIcon svg{width:24px;height:24px}
+.brandTitle h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.2px}
+.brandTitle p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.fmtBadges{display:flex;flex-wrap:wrap;gap:6px}
+.fmtPill{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(148,163,184,.10);border:1px solid var(--border);color:#cbd5e1;direction:ltr}
+.fmtPill.hl{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35);color:var(--accent-hi)}
+
+/* 2-Column Workspace Grid */
+.grid{display:grid;grid-template-columns:1.22fr .88fr;gap:20px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;backdrop-filter:blur(16px);box-shadow:0 18px 48px rgba(0,0,0,.32)}
+.card + .card{margin-top:18px}
+.cardHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.cardTitle{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;margin:0}
+.cardTitle svg{width:18px;height:18px;color:var(--accent-hi)}
+
+/* Dropzone */
+.dropzone{position:relative;border:2px dashed rgba(148,163,184,.32);border-radius:18px;padding:34px 20px;text-align:center;cursor:pointer;background:rgba(30,41,59,.35);transition:all .2s ease}
+.dropzone:hover,.dropzone.dragover{border-color:var(--accent-hi);background:rgba(245,158,11,.08);box-shadow:0 0 0 4px rgba(245,158,11,.12)}
+.dropIcon{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:rgba(245,158,11,.12);color:var(--accent-hi);display:flex;align-items:center;justify-content:center}
+.dropIcon svg{width:28px;height:28px}
+.dropMain{font-size:14.5px;font-weight:800;margin:0 0 6px}
+.dropSub{font-size:12px;color:var(--muted);margin:0}
+.fileInput{display:none}
+
+.selectedFile{display:none;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(14,165,233,.10);border:1px solid rgba(14,165,233,.35)}
+.selectedFile.show{display:flex}
+.sfInfo{display:flex;align-items:center;gap:10px;min-width:0}
+.sfExt{padding:5px 9px;border-radius:9px;background:var(--cyan);color:#fff;font-size:11px;font-weight:800;text-transform:uppercase;direction:ltr}
+.sfMeta{min-width:0}
+.sfName{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right}
+.sfSize{font-size:11px;color:var(--muted);margin-top:2px}
+.iconBtn{border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);width:32px;height:32px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.iconBtn:hover{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.45);color:#fca5a5}
+
+/* Form Elements */
+.fieldRow{margin-top:14px;display:grid;grid-template-columns:1fr 120px;gap:10px}
+@media (max-width:560px){.fieldRow{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:11.5px;font-weight:700;color:#cbd5e1}
+.input,.textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:rgba(15,23,42,.72);color:var(--text);font-family:inherit;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus,.textarea:focus{border-color:var(--accent-hi);box-shadow:0 0 0 3px rgba(245,158,11,.14)}
+.textarea{resize:vertical;min-height:84px;line-height:1.6}
+.ltrInput{direction:ltr;text-align:left}
+
+/* Checkboxes / Switches */
+.optChecks{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chkCard{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;transition:border-color .15s}
+.chkCard:hover{border-color:rgba(251,191,36,.4)}
+.chkCard input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;margin:0}
+
+.noBrandToggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.28);cursor:pointer;margin-bottom:16px;transition:all .18s}
+.noBrandToggle.active{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.45)}
+.noBrandToggle input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;margin:0;flex-shrink:0}
+.nbText{display:flex;flex-direction:column;gap:2px}
+.nbTitle{font-size:12.5px;font-weight:800;color:var(--text)}
+.nbSub{font-size:11px;color:var(--muted)}
+
+.brandFieldsWrap{transition:opacity .2s ease}
+.brandFieldsWrap.disabled{opacity:.38;pointer-events:none;filter:grayscale(.5)}
+
+/* Logo Uploader */
+.logoRow{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);margin-bottom:14px}
+.logoPreviewWrap{position:relative;width:74px;height:74px;border-radius:50%;background:#1e293b;border:2.5px solid var(--accent);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.logoPreviewWrap img{width:100%;height:100%;object-fit:cover;display:none}
+.logoPreviewWrap img.show{display:block}
+.logoPlaceholder{font-size:10px;color:var(--muted);text-align:center;padding:4px}
+.logoControls{flex:1;display:flex;flex-direction:column;gap:7px}
+.logoControlsTitle{font-size:12.5px;font-weight:800}
+.logoBtnRow{display:flex;flex-wrap:wrap;gap:7px}
+
+/* Buttons */
+.btnPrimary{width:100%;margin-top:16px;padding:13px 18px;border:none;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#0f172a;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 26px rgba(245,158,11,.28);transition:transform .15s,box-shadow .15s,opacity .15s}
+.btnPrimary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 32px rgba(245,158,11,.36)}
+.btnPrimary:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.btnSecondary{padding:8px 13px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s;text-decoration:none}
+.btnSecondary:hover{background:rgba(255,255,255,.12);border-color:rgba(148,163,184,.4)}
+.btnCyan{padding:10px 15px;border-radius:12px;border:none;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-shadow:0 6px 18px rgba(14,165,233,.28)}
+.btnGreen{padding:10px 15px;border-radius:12px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-shadow:0 6px 18px rgba(16,185,129,.25)}
+
+/* Progress & Result */
+.progressBox{display:none;margin-top:16px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.progressBox.show{display:block}
+.progTop{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:8px}
+.progTrack{width:100%;height:8px;border-radius:999px;background:rgba(15,23,42,.8);overflow:hidden}
+.progFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fbbf24,#38bdf8);transition:width .25s ease}
+
+.resultBox{display:none;margin-top:16px;padding:16px;border-radius:16px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.42)}
+.resultBox.show{display:block}
+.resTitle{font-size:13.5px;font-weight:800;color:#34d399;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.resStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media (max-width:600px){.resStats{grid-template-columns:repeat(2,1fr)}}
+.statTile{padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.65);border:1px solid var(--border);text-align:center}
+.statVal{font-size:13.5px;font-weight:800;color:var(--text);direction:ltr}
+.statLbl{font-size:10.5px;color:var(--muted);margin-top:2px}
+.resActions{display:flex;flex-wrap:wrap;gap:10px}
+.resActions a{flex:1;min-width:140px}
+
+.errorBox{display:none;margin-top:14px;padding:12px 14px;border-radius:13px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.42);color:#fca5a5;font-size:12.5px;font-weight:600}
+.errorBox.show{display:block}
+
+/* Partner Sub-card */
+.partnerBox{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.partnerFields{margin-top:10px;display:none}
+.partnerFields.show{display:block}
+
+/* Output History List */
+.outList{display:flex;flex-direction:column;gap:8px}
+.outEmpty{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 8px}
+.outItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:13px;background:var(--surface);border:1px solid var(--border);transition:border-color .15s}
+.outItem:hover{border-color:rgba(148,163,184,.32)}
+.outMeta{min-width:0}
+.outName{font-size:12.5px;font-weight:800;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.outSub{font-size:11px;color:var(--muted);margin-top:2px}
+.outBtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);z-index:99;padding:10px 18px;border-radius:999px;background:#0f172a;border:1px solid var(--accent);color:var(--accent-hi);font-size:12.5px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:all .22s ease}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brandTitle">
+      <div class="appIcon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+      </div>
+      <div>
+        <h1>Construct3D Studio</h1>
+        <p>تبدیل سریع مدل سه‌بعدی سازه به فایل HTML تعاملی و آفلاین</p>
+      </div>
+    </div>
+    <div class="fmtBadges">
+      <span class="fmtPill hl">.DWG</span>
+      <span class="fmtPill hl">.DXF</span>
+      <span class="fmtPill">.GLB / .GLTF</span>
+      <span class="fmtPill">.OBJ</span>
+      <span class="fmtPill">.STL</span>
+      <span class="fmtPill">.IFC</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Main Column: Upload & Convert + Output History -->
+    <div>
+      <section class="card">
+        <div class="cardHead">
+          <h2 class="cardTitle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            آپلود و تبدیل فایل سازه
+          </h2>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="modelFileInput" class="fileInput" accept=".dwg,.dxf,.glb,.gltf,.obj,.stl,.ply,.off,.ifc">
+          <div class="dropIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          </div>
+          <p class="dropMain">فایل سه‌بعدی سازه را اینجا بکشید و رها کنید</p>
+          <p class="dropSub">یا برای انتخاب از کامپیوتر کلیک کنید (اتوکد 3D DWG/DXF، تکلا، رویت، اسکچاپ، IFC)</p>
+        </div>
+
+        <div class="selectedFile" id="selectedFile">
+          <div class="sfInfo">
+            <span class="sfExt" id="sfExt">DWG</span>
+            <div class="sfMeta">
+              <div class="sfName" id="sfName">—</div>
+              <div class="sfSize" id="sfSize">—</div>
+            </div>
+          </div>
+          <button class="iconBtn" id="clearModelBtn" title="حذف فایل">✕</button>
+        </div>
+
+        <div class="fieldRow">
+          <div class="field" style="margin-bottom:0">
+            <label for="projectTitle">عنوان صفحه خروجی (اختیاری)</label>
+            <input type="text" id="projectTitle" class="input" placeholder="مثلاً: مدل سه‌بعدی ویلا - پروژه شمال">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="edgeAngle">زاویه خطوط لبه (°)</label>
+            <input type="number" id="edgeAngle" class="input ltrInput" value="28" min="5" max="85">
+          </div>
+        </div>
+
+        <div class="optChecks">
+          <label class="chkCard">
+            <input type="checkbox" id="optPartInfo">
+            <span>ذخیره اطلاعات تفکیکی هر قطعه (شناسه و ابعاد)</span>
+          </label>
+          <label class="chkCard">
+            <input type="checkbox" id="optRawColors">
+            <span>حفظ رنگ خام CAD (بدون نرم‌سازی استودیویی)</span>
+          </label>
+        </div>
+
+        <button class="btnPrimary" id="convertBtn" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          ساخت فایل سه‌بعدی HTML
+        </button>
+
+        <div class="progressBox" id="progressBox">
+          <div class="progTop">
+            <span id="progMsg">در حال آماده‌سازی...</span>
+            <span id="progPct" style="direction:ltr">0%</span>
+          </div>
+          <div class="progTrack"><div class="progFill" id="progFill"></div></div>
+        </div>
+
+        <div class="errorBox" id="errorBox"></div>
+
+        <div class="resultBox" id="resultBox">
+          <div class="resTitle">✓ فایل سه‌بعدی HTML با موفقیت ساخته شد!</div>
+          <div class="resStats" id="resStats"></div>
+          <div class="resActions">
+            <a class="btnCyan" id="resPreview" href="#" target="_blank">👁️ پیش‌نمایش سه‌بعدی</a>
+            <a class="btnGreen" id="resDownload" href="#">⬇️ دانلود فایل HTML</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="cardHead">
+          <h2 class="cardTitle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            خروجی‌های ساخته‌شده
+          </h2>
+          <button class="btnSecondary" onclick="refreshState()">بروزرسانی</button>
+        </div>
+        <div class="outList" id="outList">
+          <div class="outEmpty">هنوز خروجی ساخته نشده است.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Side Column: Branding, Logo & Contact Card Config -->
+    <aside class="card">
+      <div class="cardHead">
+        <h2 class="cardTitle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          لوگو و مشخصات مهندس
+        </h2>
+        <button class="btnSecondary" id="saveCfgBtn">ذخیره تنظیمات</button>
+      </div>
+
+      <label class="noBrandToggle" id="noBrandToggleLabel">
+        <div class="nbText">
+          <span class="nbTitle">عدم قرار دادن لوگو و مشخصات در خروجی</span>
+          <span class="nbSub">با زدن این تیک، فایل HTML بدون لوگو، نام و شماره ساخته می‌شود</span>
+        </div>
+        <input type="checkbox" id="chkNoBrand">
+      </label>
+
+      <div class="brandFieldsWrap" id="brandFieldsWrap">
+        <div class="logoRow">
+          <div class="logoPreviewWrap" id="logoDropzone" title="برای تغییر لوگو کلیک کنید یا عکس بکشید">
+            <img id="logoPreviewImg" alt="Logo">
+            <span class="logoPlaceholder" id="logoPlaceholder">بدون لوگو</span>
+          </div>
+          <div class="logoControls">
+            <div class="logoControlsTitle">تصویر لوگو (دایره‌ای در گوشه صفحه)</div>
+            <input type="file" id="logoFileInput" class="fileInput" accept="image/png,image/jpeg,image/webp">
+            <div class="logoBtnRow">
+              <button type="button" class="btnSecondary" onclick="document.getElementById('logoFileInput').click()">📷 انتخاب تصویر لوگو</button>
+              <button type="button" class="btnSecondary" id="removeLogoBtn">حذف لوگو</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="bName">نام و عنوان مهندس / شرکت</label>
+          <input type="text" id="bName" class="input" placeholder="مثلاً: مهندس رضایی">
+        </div>
+        <div class="field">
+          <label for="bCred">سمت / صلاحیت</label>
+          <input type="text" id="bCred" class="input" placeholder="مثلاً: کارشناس رسمی دادگستری">
+        </div>
+        <div class="field">
+          <label for="bSub">توضیح کوتاه (زیرعنوان)</label>
+          <input type="text" id="bSub" class="input" placeholder="مثلاً: محاسبات سازه | ناظر و مجری نظام مهندسی">
+        </div>
+        <div class="field">
+          <label for="bPhone">شماره تماس</label>
+          <input type="text" id="bPhone" class="input ltrInput" placeholder="0912 000 0000">
+        </div>
+        <div class="field">
+          <label for="bBullets">لیست خدمات (هر خط یک مورد)</label>
+          <textarea id="bBullets" class="textarea" placeholder="تهیه نقشه‌های سازه&#10;بهینه‌سازی سازه و کاهش مصالح"></textarea>
+        </div>
+
+        <div class="partnerBox">
+          <label class="chkCard" style="width:100%;justify-content:space-between">
+            <span>نمایش کارت همکار (شاپ‌دراوینگ / اجرا)</span>
+            <input type="checkbox" id="chkPartner">
+          </label>
+          <div class="partnerFields" id="partnerFields">
+            <div class="field">
+              <label for="pName">نام همکار</label>
+              <input type="text" id="pName" class="input" placeholder="مثلاً: مهندس محمدی">
+            </div>
+            <div class="field">
+              <label for="pSub">تخصص همکار</label>
+              <input type="text" id="pSub" class="input" placeholder="مثلاً: تهیه نقشه‌های کارگاهی (Shop Drawing)">
+            </div>
+            <div class="field">
+              <label for="pPhone">شماره تماس همکار</label>
+              <input type="text" id="pPhone" class="input ltrInput" placeholder="0912 111 1111">
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedModelFile = null;
+let loadedConfig = {};
+let pendingLogoDataUri = null;
+let clearLogoFlag = false;
+let pollTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function fmtSize(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+function setLogoPreview(uri) {
+  const img = document.getElementById('logoPreviewImg');
+  const ph = document.getElementById('logoPlaceholder');
+  if (uri) {
+    img.src = uri;
+    img.classList.add('show');
+    ph.style.display = 'none';
+  } else {
+    img.src = '';
+    img.classList.remove('show');
+    ph.style.display = 'block';
+  }
+}
+
+function syncNoBrandUI() {
+  const checked = document.getElementById('chkNoBrand').checked;
+  document.getElementById('noBrandToggleLabel').classList.toggle('active', checked);
+  document.getElementById('brandFieldsWrap').classList.toggle('disabled', checked);
+}
+
+function syncPartnerUI() {
+  const checked = document.getElementById('chkPartner').checked;
+  document.getElementById('partnerFields').classList.toggle('show', checked);
+}
+
+function collectConfigPayload() {
+  const bullets = document.getElementById('bBullets').value
+    .split('\n').map(s => s.trim()).filter(Boolean);
+  const cfg = Object.assign({}, loadedConfig, {
+    title: loadedConfig.title || 'مدل سه‌بعدی سازه',
+    show_brand_card: !document.getElementById('chkNoBrand').checked,
+    brand: {
+      name: document.getElementById('bName').value.trim(),
+      credential: document.getElementById('bCred').value.trim(),
+      subtitle: document.getElementById('bSub').value.trim(),
+      bullets: bullets,
+      phone_display: document.getElementById('bPhone').value.trim(),
+    },
+    partner: {
+      enabled: document.getElementById('chkPartner').checked,
+      name: document.getElementById('pName').value.trim(),
+      subtitle: document.getElementById('pSub').value.trim(),
+      phone_display: document.getElementById('pPhone').value.trim(),
+    },
+    viewer: Object.assign({}, loadedConfig.viewer || {}, {
+      edge_angle_deg: Number(document.getElementById('edgeAngle').value) || 28,
+    }),
+  });
+  if (pendingLogoDataUri) cfg.logo_data_uri = pendingLogoDataUri;
+  if (clearLogoFlag) cfg.clear_logo = true;
+  return cfg;
+}
+
+function renderOutputs(list) {
+  const box = document.getElementById('outList');
+  if (!list || list.length === 0) {
+    box.innerHTML = '<div class="outEmpty">هنوز خروجی ساخته نشده است.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  list.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'outItem';
+    const enc = encodeURIComponent(item.name);
+    const dt = new Date(item.mtime * 1000).toLocaleString('fa-IR');
+    row.innerHTML = `
+      <div class="outMeta">
+        <div class="outName">${item.name}</div>
+        <div class="outSub">${item.size_mb} MB • ${dt}</div>
+      </div>
+      <div class="outBtns">
+        <a class="btnSecondary" href="/preview/${enc}" target="_blank">👁️ نمایش</a>
+        <a class="btnSecondary" href="/download/${enc}">⬇️ دانلود</a>
+        <button class="iconBtn" title="حذف" onclick="deleteOutput('${enc}')">✕</button>
+      </div>`;
+    box.appendChild(row);
+  });
+}
+
+async function deleteOutput(encodedName) {
+  const res = await fetch('/api/output/' + encodedName, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.ok) {
+    renderOutputs(data.outputs);
+    showToast('فایل حذف شد');
+  }
+}
+
+async function refreshState() {
+  const res = await fetch('/api/config');
+  const data = await res.json();
+  loadedConfig = data.config || {};
+  const b = loadedConfig.brand || {};
+  const p = loadedConfig.partner || {};
+  const v = loadedConfig.viewer || {};
+
+  document.getElementById('chkNoBrand').checked = loadedConfig.show_brand_card === false;
+  document.getElementById('bName').value = b.name || '';
+  document.getElementById('bCred').value = b.credential || '';
+  document.getElementById('bSub').value = b.subtitle || '';
+  document.getElementById('bPhone').value = b.phone_display || '';
+  document.getElementById('bBullets').value = (b.bullets || []).join('\n');
+
+  document.getElementById('chkPartner').checked = !!p.enabled;
+  document.getElementById('pName').value = p.name || '';
+  document.getElementById('pSub').value = p.subtitle || '';
+  document.getElementById('pPhone').value = p.phone_display || '';
+
+  if (v.edge_angle_deg) document.getElementById('edgeAngle').value = v.edge_angle_deg;
+  setLogoPreview(data.logo_data_uri || '');
+  pendingLogoDataUri = null;
+  clearLogoFlag = false;
+  syncNoBrandUI();
+  syncPartnerUI();
+  renderOutputs(data.outputs || []);
+}
+
+async function saveSettings(silent = false) {
+  const payload = collectConfigPayload();
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    loadedConfig = data.config;
+    pendingLogoDataUri = null;
+    clearLogoFlag = false;
+    setLogoPreview(data.logo_data_uri || '');
+    if (!silent) showToast('تنظیمات با موفقیت ذخیره شد ✓');
+  } else if (!silent) {
+    showToast('خطا در ذخیره تنظیمات');
+  }
+}
+
+function pickModelFile(file) {
+  if (!file) return;
+  selectedModelFile = file;
+  const ext = (file.name.split('.').pop() || '3D').toUpperCase();
+  document.getElementById('sfExt').textContent = ext;
+  document.getElementById('sfName').textContent = file.name;
+  document.getElementById('sfSize').textContent = fmtSize(file.size);
+  document.getElementById('selectedFile').classList.add('show');
+  document.getElementById('convertBtn').disabled = false;
+  document.getElementById('errorBox').classList.remove('show');
+  document.getElementById('resultBox').classList.remove('show');
+}
+
+function handleLogoFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingLogoDataUri = reader.result;
+    clearLogoFlag = false;
+    setLogoPreview(pendingLogoDataUri);
+    showToast('لوگو انتخاب شد — با ذخیره یا تبدیل اعمال می‌شود');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Wire Drag & Drop for 3D Model
+const dz = document.getElementById('dropzone');
+const mInput = document.getElementById('modelFileInput');
+dz.addEventListener('click', () => mInput.click());
+mInput.addEventListener('change', e => pickModelFile(e.target.files[0]));
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+dz.addEventListener('drop', e => { if (e.dataTransfer.files.length) pickModelFile(e.dataTransfer.files[0]); });
+
+document.getElementById('clearModelBtn').addEventListener('click', () => {
+  selectedModelFile = null;
+  mInput.value = '';
+  document.getElementById('selectedFile').classList.remove('show');
+  document.getElementById('convertBtn').disabled = true;
+});
+
+// Wire Logo Upload & Drop
+const lInput = document.getElementById('logoFileInput');
+lInput.addEventListener('change', e => handleLogoFile(e.target.files[0]));
+const lDz = document.getElementById('logoDropzone');
+lDz.addEventListener('click', () => lInput.click());
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => lDz.addEventListener(ev, e => e.preventDefault()));
+lDz.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleLogoFile(e.dataTransfer.files[0]); });
+
+document.getElementById('removeLogoBtn').addEventListener('click', () => {
+  pendingLogoDataUri = null;
+  clearLogoFlag = true;
+  setLogoPreview('');
+  showToast('لوگو حذف شد');
+});
+
+document.getElementById('chkNoBrand').addEventListener('change', syncNoBrandUI);
+document.getElementById('chkPartner').addEventListener('change', syncPartnerUI);
+document.getElementById('saveCfgBtn').addEventListener('click', () => saveSettings(false));
+
+function toBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+
+// Convert Action
+document.getElementById('convertBtn').addEventListener('click', async () => {
+  if (!selectedModelFile) return;
+  const btn = document.getElementById('convertBtn');
+  const progBox = document.getElementById('progressBox');
+  const errBox = document.getElementById('errorBox');
+  const resBox = document.getElementById('resultBox');
+
+  btn.disabled = true;
+  errBox.classList.remove('show');
+  resBox.classList.remove('show');
+  progBox.classList.add('show');
+  document.getElementById('progMsg').textContent = 'در حال ارسال فایل به موتور تبدیل...';
+  document.getElementById('progPct').textContent = '5%';
+  document.getElementById('progFill').style.width = '5%';
+
+  try {
+    // Save latest branding & logo first so X-Options stays lightweight
+    await saveSettings(true);
+
+    const opts = {
+      title: document.getElementById('projectTitle').value.trim(),
+      no_brand: document.getElementById('chkNoBrand').checked,
+      part_info: document.getElementById('optPartInfo').checked,
+      raw_colors: document.getElementById('optRawColors').checked,
+      edge_angle: Number(document.getElementById('edgeAngle').value) || 28,
+    };
+
+    const res = await fetch('/api/convert', {
+      method: 'POST',
+      headers: {
+        'X-File-Name': encodeURIComponent(selectedModelFile.name),
+        'X-Options-B64': toBase64Utf8(JSON.stringify(opts)),
+      },
+      body: selectedModelFile,
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'خطا در شروع تبدیل');
+
+    const jobId = data.job_id;
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const jr = await fetch('/api/job/' + jobId);
+        const job = await jr.json();
+        document.getElementById('progMsg').textContent = job.message || 'در حال پردازش...';
+        document.getElementById('progPct').textContent = (job.pct || 0) + '%';
+        document.getElementById('progFill').style.width = (job.pct || 0) + '%';
+
+        if (job.status === 'done') {
+          clearInterval(pollTimer);
+          btn.disabled = false;
+          const r = job.result;
+          const enc = encodeURIComponent(r.output_name);
+          document.getElementById('resPreview').href = '/preview/' + enc;
+          document.getElementById('resDownload').href = '/download/' + enc;
+          document.getElementById('resStats').innerHTML = `
+            <div class="statTile"><div class="statVal">${r.layers}</div><div class="statLbl">تعداد لایه</div></div>
+            <div class="statTile"><div class="statVal">${r.tris.toLocaleString('en-US')}</div><div class="statLbl">مثلث سه‌بعدی</div></div>
+            <div class="statTile"><div class="statVal">${r.size_mb} MB</div><div class="statLbl">حجم فایل HTML</div></div>
+            <div class="statTile"><div class="statVal">${r.elapsed_sec}s</div><div class="statLbl">زمان تبدیل</div></div>`;
+          resBox.classList.add('show');
+          showToast('تبدیل با موفقیت انجام شد! 🎉');
+          const outRes = await fetch('/api/outputs');
+          const outData = await outRes.json();
+          renderOutputs(outData.outputs || []);
+        } else if (job.status === 'error') {
+          clearInterval(pollTimer);
+          btn.disabled = false;
+          errBox.textContent = job.error || 'خطای نامشخص هنگام تبدیل فایل';
+          errBox.classList.add('show');
+        }
+      } catch (pollErr) {
+        clearInterval(pollTimer);
+        btn.disabled = false;
+        errBox.textContent = 'قطع ارتباط با سرور محلی: ' + pollErr.message;
+        errBox.classList.add('show');
+      }
+    }, 500);
+  } catch (err) {
+    btn.disabled = false;
+    progBox.classList.remove('show');
+    errBox.textContent = err.message;
+    errBox.classList.add('show');
+  }
+});
+
+refreshState();
+</script>
+</body>
+</html>

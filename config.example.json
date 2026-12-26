@@ -1,0 +1,31 @@
+{
+  "title": "مدل سه‌بعدی سازه",
+  "logo_path": "",
+  "show_brand_card": true,
+  "brand": {
+    "name": "نام مهندس یا شرکت",
+    "credential": "عنوان تخصصی / پایه نظام مهندسی",
+    "subtitle": "محاسبات سازه | طراحی و اجرا",
+    "bullets": [
+      "تهیه نقشه‌های سازه و جزئیات اجرایی",
+      "بهینه‌سازی سازه و کاهش اقتصادی مصالح",
+      "تهیه نقشه‌های کارگاهی (Shop Drawing)"
+    ],
+    "phone_display": "0912 000 0000",
+    "phone_href": "tel:09120000000"
+  },
+  "partner": {
+    "enabled": false,
+    "name": "",
+    "subtitle": "",
+    "phone_display": "",
+    "phone_href": ""
+  },
+  "viewer": {
+    "init_yaw": 34.0,
+    "init_pitch": 22.0,
+    "edge_angle_deg": 28.0,
+    "z_up_to_y_up": true
+  },
+  "layer_overrides": {}
+}
